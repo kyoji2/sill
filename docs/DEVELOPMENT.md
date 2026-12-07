@@ -42,11 +42,18 @@ accepted (`sudo xcodebuild -license accept`). With only the Command Line Tools
 selected, the default build system fails to start; `swift build -c release
 --build-system native` works there as a fallback.
 
-Sill is built with Xcode 27, for macOS 14 or later and iOS 17 or later (the
+Sill is built with Xcode 27, for macOS 14 or later and iOS 16 or later (the
 deployment targets). The iOS app needs Xcode 27.1 or a later 27: it reads the
 iPhone Duo's hinge and fold through the iOS 27.1 SDK (`if #available(iOS
-27.1, *)`, so it still runs on iOS 17), and built with the 27.0 SDK it would
+27.1, *)`, so it still runs on iOS 16), and built with the 27.0 SDK it would
 run on the Duo in a compatibility window, 871×669 and sideways only.
+
+The iOS app's floor is iOS 16.0. What iOS 16 lacks is behind `#available` in
+`iOSClient/OSCompat.swift` (`onChangeCompat`, `AccessibilityPost`, `hapticCompat` and the scroll view
+helpers), each calling the iOS 17 API itself where there is one. A new SwiftUI or UIKit call newer than
+16.0 goes through a helper there, or its own `#available`; `xcodebuild … IPHONEOS_DEPLOYMENT_TARGET=16.0`
+names any that does not. `Package.swift` says `.iOS(.v16)` too: the Xcode project links the package's
+`StreamProtocol`, and a package floor above the app's fails the build.
 
 ### Sill.app, the menu bar host
 
