@@ -1084,6 +1084,9 @@ Below, "this file" means CLAUDE.md, and "Build and run below" means docs/BUILD-A
   them, CFBundleShortVersionString and CFBundleVersion cleaned: "Sill 0.6.2 (1400)", spoken "Sill version 0.6.2,
   build 1400"; pure, `Tests/checks/version-label`; pbxproj AE01/FE01; `VersionLine` in ContentView.swift shows it,
   with Copy on a long press, at the bottom of the connect screen's footer and as the Settings panel's last line),
+  `OSCompat` (what iOS 16, the app's floor, lacks: `onChangeCompat`, `AccessibilityPost`, `hapticCompat`, the scroll view
+  and `withAnimationCompat` helpers, `UIHoverGestureRecognizer.isPencilHover`; each calls the iOS 17 API itself under
+  `#available`; pbxproj AE90/FE90),
   `PictureFit` (where the picture is drawn in its pane: aspect-fit in its middle, but one for one from its top-left
   pixel where the picture is the pane's own pixels less at most two a side, so an iPhone's pixel-for-pixel Virtual
   Desktop is never scaled by a hair; the stream view's frame, the pointer sprite and every touch ask it; pure,

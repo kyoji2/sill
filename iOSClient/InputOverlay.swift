@@ -720,7 +720,7 @@ final class InputOverlayView: UIView, UITextInput, UIGestureRecognizerDelegate {
         switch gesture.state {
         case .began, .changed:
             if gesture.state == .began { hoverIsPencil = false }
-            if gesture.zOffset > 0 || gesture.altitudeAngle > 0 { hoverIsPencil = true }
+            if gesture.isPencilHover { hoverIsPencil = true }
             guard !pencilTouching else { return }   // stale: the Pencil's tip is on the glass
             let at = sendPointer(.move, at: gesture.location(in: self), clamped: true)
             if hoverIsPencil { setOwnPointer(at, .pencil) } else { setOwnPointer(nil, .none) }
@@ -809,7 +809,8 @@ final class InputOverlayView: UIView, UITextInput, UIGestureRecognizerDelegate {
     @objc var smartQuotesType: UITextSmartQuotesType = .no
     @objc var smartDashesType: UITextSmartDashesType = .no
     @objc var spellCheckingType: UITextSpellCheckingType = .no
-    @objc var inlinePredictionType: UITextInlinePredictionType = .no
+    @available(iOS 17.0, *)
+    @objc var inlinePredictionType: UITextInlinePredictionType { get { .no } set {} }
     // Nor any of iPadOS's newer helpers that rewrite text already typed: what this view remembers is the
     // Mac's (TextComposition), and a rewrite of it would go out as backspaces and retyping there. Only an
     // input method or dictation revises it.
