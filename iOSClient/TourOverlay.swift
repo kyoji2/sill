@@ -458,14 +458,53 @@ private struct RingPulse: ViewModifier {
     let step: TourTopic
     let on: Bool
 
-    func body(content: Content) -> some View {
-        if on {
+    @ViewBuilder func body(content: Content) -> some View {
+        if on, #available(iOS 17.0, *) {
             content.phaseAnimator([0.0, 1.0, 0.0], trigger: step) { ring, phase in
                 ring.scaleEffect(x: 1 + 8 * phase / max(hole.width, 1), y: 1 + 8 * phase / max(hole.height, 1),
                                  anchor: UnitPoint(x: hole.midX / max(size.width, 1), y: hole.midY / max(size.height, 1)))
             } animation: { phase in
                 phase == 1 ? .easeOut(duration: 0.15).delay(0.3) : .easeIn(duration: 0.15)
             }
+        } else {
+            content
+        }
+    }
+}
+
+/// A tap on the dim: Next grows a little and back (brightens, under Reduce Motion). iOS 17's
+/// `phaseAnimator`; nothing on iOS 16.
+private struct NudgePulse: ViewModifier {
+    let nudges: Int
+    let reduceMotion: Bool
+
+    @ViewBuilder func body(content: Content) -> some View {
+        if #available(iOS 17.0, *) {
+            content.phaseAnimator([0.0, 1.0, 0.0], trigger: nudges) { button, phase in
+                button
+                    .scaleEffect(reduceMotion ? 1 : 1 + 0.06 * phase)
+                    .brightness(reduceMotion ? 0.15 * phase : 0)
+            } animation: { _ in
+                .easeInOut(duration: 0.125)
+            }
+        } else {
+            content
+        }
+    }
+}
+
+/// A row's symbol: replaced with iOS 17's symbol effect and bounced once at each step (neither under
+/// Reduce Motion). A plain symbol on iOS 16.
+private struct SymbolBounce: ViewModifier {
+    let step: TourTopic
+    let reduceMotion: Bool
+
+    @ViewBuilder func body(content: Content) -> some View {
+        if #available(iOS 17.0, *) {
+            content
+                .contentTransition(.symbolEffect(.replace))
+                .symbolEffect(.bounce, value: step)
+                .symbolEffectsRemoved(reduceMotion)
         } else {
             content
         }
@@ -514,17 +553,17 @@ private struct TourCard: View {
                 words
                 ScrollViewReader { reader in
                     ScrollView { words.id(Self.wordsTop).padding(.bottom, 16) }
-                        .scrollIndicatorsFlash(onAppear: true)
+                        .scrollIndicatorsFlashOnAppear()
                         // Each step's words start at their top, and show there is more below: the card
                         // keeps its identity from step to step (it slides), and so would the place a
                         // reader scrolled the last step's words to.
-                        .scrollIndicatorsFlash(trigger: run.at)
-                        .onChange(of: run.at) { _, _ in
+                        .scrollIndicatorsFlashCompat(trigger: run.at)
+                        .onChangeCompat(of: run.at) { _, _ in
                             var top = Transaction()
                             top.disablesAnimations = true
                             withTransaction(top) { reader.scrollTo(Self.wordsTop, anchor: .top) }
                         }
-                        .scrollBounceBehavior(.basedOnSize)
+                        .scrollBounceBasedOnSize()
                         // Words that run on under the footer fade out instead of being cut mid-line.
                         .mask {
                             VStack(spacing: 0) {
@@ -552,11 +591,11 @@ private struct TourCard: View {
             titleFocused = true
         }
         // Each step: VoiceOver's focus on the new title, and a tick on an iPhone.
-        .onChange(of: run.at) { _, _ in
+        .onChangeCompat(of: run.at) { _, _ in
             titleFocused = true
-            AccessibilityNotification.LayoutChanged().post()
+            AccessibilityPost.layoutChanged()
         }
-        .sensoryFeedback(.selection, trigger: run.at)
+        .hapticCompat(.selection, trigger: run.at)
     }
 
     private var appearAnchor: UnitPoint {
@@ -624,9 +663,7 @@ private struct TourCard: View {
         Image(systemName: row.symbol)
             .font(.subheadline)
             .foregroundStyle(Palette.accent)
-            .contentTransition(.symbolEffect(.replace))
-            .symbolEffect(.bounce, value: run.at)
-            .symbolEffectsRemoved(reduceMotion)
+            .modifier(SymbolBounce(step: run.at, reduceMotion: reduceMotion))
             .accessibilityHidden(true)
     }
 
@@ -716,13 +753,7 @@ private struct TourCard: View {
         .buttonStyle(.plain)
         .keyboardShortcut(.defaultAction)
         // A tap on the dim: Next grows a little and back (brightens, under Reduce Motion).
-        .phaseAnimator([0.0, 1.0, 0.0], trigger: nudges) { button, phase in
-            button
-                .scaleEffect(reduceMotion ? 1 : 1 + 0.06 * phase)
-                .brightness(reduceMotion ? 0.15 * phase : 0)
-        } animation: { _ in
-            .easeInOut(duration: 0.125)
-        }
+        .modifier(NudgePulse(nudges: nudges, reduceMotion: reduceMotion))
     }
 
     /// The step's place in the run: none on a one-card run. The title says it to VoiceOver.

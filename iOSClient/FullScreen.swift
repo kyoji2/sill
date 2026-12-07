@@ -147,7 +147,7 @@ struct FullScreenEdges: UIViewRepresentable {
             guard dwellArmed, let window else { return }
             switch hover.state {
             case .began, .changed:
-                let pencil = hover.zOffset > 0 || hover.altitudeAngle > 0
+                let pencil = hover.isPencilHover
                 let x = Double(hover.location(in: window).x)
                 if dwell.hover(x: x, t: ProcessInfo.processInfo.systemUptime, pencil: pencil) {
                     onDwell()
